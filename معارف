@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ابد و آخر | آزمون پایه هشتم</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap">
+<style>
+/* رنگ‌ها: مشکی و آبی */
+:root{color-scheme:dark;--bg:#03060d;--card:#0b1322;--line:#1d2d4a;--blue:#2f81ff;--sky:#7cc0ff;--mute:#93a4c0;--ok:#39d98a;--bad:#ff6b81}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#eef4ff;font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.9}
+header,main{max-width:880px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--blue)}
+h1{font-size:clamp(30px,8vw,52px);margin:18px 0 4px;font-weight:900}
+button,input,select,textarea{font:inherit;color:inherit;background:#070d19;border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+button{cursor:pointer}button:hover,.on{border-color:var(--blue);background:#10264a}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--sky)}
+.main{background:var(--blue);border-color:var(--blue);font-weight:700}
+textarea,.wide{width:100%}textarea{min-height:110px}
+label{display:block;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.mute{color:var(--mute);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.opt{display:block;width:100%;text-align:right;margin:7px 0}
+.dot{min-width:42px}.done{border-bottom:3px solid var(--sky)}.flag{color:#ffc857;border-color:#ffc857}
+progress{width:100%;accent-color:var(--blue)}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><strong>ابد و آخر</strong><nav class="row">
+<button data-act="home">خانه</button><button data-act="history">نتایج من</button><button data-act="manage">مدیریت سؤال‌ها</button>
+</nav></header>
+<main id="app"></main>
+<script>
+/* ۱) درس‌ها: کلید، نام، واحد محدوده، پایان پیش‌فرض محدوده */
+const SUBJECTS=[['social','مطالعات اجتماعی','درس',12],['science','علوم','فصل',8],['quran','قرآن','درس',5],['writing','نگارش و املا','درس',5],['english','زبان انگلیسی','درس',4],['maaref','معارف اسلامی','صفحه',85],['arabic','عربی','درس',5]];
+
+/* ۲) سؤال‌های نمونه (رسمی نیستند).
+   تستی: [درس، متن، گزینه‌ها، شماره گزینه درست از صفر، توضیح]
+   تشریحی: [درس، متن، null، پاسخ نمونه] */
+const SAMPLES=[
+['social','کدام مورد از مسئولیت‌های شهروندی است؟',['رعایت قانون','آسیب به اموال عمومی','بی‌توجهی به دیگران','ریختن زباله'],0,'رعایت قانون وظیفه هر شهروند است.'],
+['social','چرا رعایت قانون در جامعه مهم است؟',null,'به حفظ نظم، امنیت و حقوق افراد کمک می‌کند.'],
+['science','واحد ساختار بدن جانداران چیست؟',['بافت','سلول','اندام','دستگاه'],1,'بدن جانداران از سلول ساخته شده است.'],
+['science','تفاوت تغییر فیزیکی و شیمیایی را توضیح بده.',null,'در تغییر شیمیایی ماده جدید تولید می‌شود؛ در تغییر فیزیکی نه.'],
+['quran','نخستین سوره در ترتیب قرآن کدام است؟',['بقره','ناس','فاتحه','علق'],2,'قرآن با سوره فاتحه آغاز می‌شود.'],
+['quran','چرا تدبر در آیات قرآن اهمیت دارد؟',null,'به فهم پیام آیات و عمل به آن‌ها کمک می‌کند.'],
+['writing','کدام املا درست است؟',['سپاسگذار','سپاسگزار','سپاثگزار','صپاسگزار'],1,'«گزاردن» به معنی به‌جا آوردن است.'],
+['writing','یک بند کوتاه درباره زمستان بنویس.',null,'بندی منسجم با جمله موضوع، املا و نشانه‌گذاری درست.'],
+['english','She ___ to school every day.',['go','goes','going','gone'],1,'در حال ساده برای سوم‌شخص مفرد s/es می‌آید.'],
+['english','Write two sentences about your family.',null,'Example: There are four people in my family. My father is a teacher.'],
+['maaref','کدام مورد از اصول دین است؟',['نماز','روزه','توحید','حج'],2,'توحید از اصول دین است.'],
+['maaref','چرا امانت‌داری اهمیت دارد؟',null,'اعتماد میان مردم را حفظ می‌کند و وظیفه‌ای دینی است.'],
+['arabic','معنی «مَدرَسَةٌ» چیست؟',['کتابخانه','مدرسه','خانه','باغ'],1,'مَدرَسَة یعنی مدرسه.'],
+['arabic','جمله «العِلمُ نورٌ» را ترجمه کن.',null,'دانش، نور است.']];
+
+const $=s=>document.querySelector(s), app=$('#app');
+/* جلوگیری از اجرای HTML داخل متن کاربر */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:2,useGrouping:false});
+const sub=k=>SUBJECTS.find(s=>s[0]===k);
+/* ۳) ذخیره فقط روی همین دستگاه */
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('abad_'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('abad_'+k,JSON.stringify(v))}catch{alert('ذخیره ممکن نشد؛ حافظه مرورگر پر یا مسدود است.')}};
+
+const builtIn={questions:SAMPLES.map((x,i)=>({id:'s'+i,s:x[0],u:1,q:x[1],o:x[2],a:x[2]?x[3]:null,e:x[2]?x[4]:x[3]})),ranges:Object.fromEntries(SUBJECTS.map(s=>[s[0],[1,s[3]]]))};
+let published=builtIn, data, exam=load('exam',null), history_=load('history',[]), view='home', cur='social', editId=null, timer;
+
+const valid=d=>d&&Array.isArray(d.questions)&&d.ranges&&SUBJECTS.every(s=>Array.isArray(d.ranges[s[0]]))&&d.questions.every(q=>q&&q.id&&sub(q.s)&&q.q&&(q.o===null||(Array.isArray(q.o)&&q.o.length===4&&[0,1,2,3].includes(q.a))));
+const pool=(k,m)=>data.questions.filter(q=>q.s===k&&q.u>=data.ranges[k][0]&&q.u<=data.ranges[k][1]&&(m==='mixed'||(m==='test')===!!q.o));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const has=i=>String(exam.ans[i]??'').trim()!=='';
+const go=v=>{view=v;render();scrollTo(0,0)};
+
+/* ۴) صفحه‌ها */
+const views={
+home(){return `<h1>ابد و آخر</h1><p>تمرین و آزمون درس‌های پایه هشتم. درس را انتخاب کن.</p>
+${exam?'<button class="main" data-act="resume">ادامه آزمون نیمه‌تمام</button>':''}
+<div class="grid">${SUBJECTS.map(s=>`<button class="card ${s[0]===cur?'on':''}" data-act="pick" data-v="${s[0]}"><b>${s[1]}</b><br><span class="mute">${s[2]} ${fa(data.ranges[s[0]][0])} تا ${fa(data.ranges[s[0]][1])}</span></button>`).join('')}</div>
+<div class="card"><h3>آزمون ${sub(cur)[1]}</h3>
+<label>نوع <select id="mode"><option value="mixed">ترکیبی</option><option value="test">تستی</option><option value="written">تشریحی</option></select></label>
+<label>حداکثر تعداد سؤال <input id="count" type="number" min="1" value="10"></label>
+<label>زمان به دقیقه (صفر: بدون محدودیت) <input id="mins" type="number" min="0" value="15"></label>
+<p class="mute">${fa(pool(cur,'mixed').length)} سؤال در محدوده موجود است. سؤال تکراری ساخته نمی‌شود.</p>
+<button class="main" data-act="start">شروع آزمون</button></div>`},
+
+exam(){const i=exam.i,q=exam.qs[i],n=exam.qs.length,done=exam.qs.filter((_,j)=>has(j)).length;
+return `<div class="row"><b>${sub(exam.s)[1]}</b><b id="clock"></b></div>
+<p class="mute" id="prog">پاسخ‌داده: ${fa(done)} از ${fa(n)}</p><progress id="bar" max="${n}" value="${done}"></progress>
+<div class="card"><p class="mute">سؤال ${fa(i+1)} از ${fa(n)}</p><h3 class="pre" dir="auto">${esc(q.q)}</h3>
+${q.o?q.o.map((o,j)=>`<button class="opt ${exam.ans[i]===j?'on':''}" aria-pressed="${exam.ans[i]===j}" data-act="answer" data-v="${j}" dir="auto">${esc(o)}</button>`).join(''):`<textarea id="text" dir="auto" aria-label="پاسخ تشریحی">${esc(exam.ans[i]||'')}</textarea>`}
+<button class="${exam.flags[i]?'flag':''}" data-act="flag">${exam.flags[i]?'★ علامت‌دار':'☆ علامت برای مرور'}</button></div>
+<div class="row"><button data-act="jump" data-v="${i-1}" ${i?'':'disabled'}>قبلی</button><button data-act="jump" data-v="${i+1}" ${i<n-1?'':'disabled'}>بعدی</button></div>
+<p class="row" style="justify-content:start">${exam.qs.map((_,j)=>`<button class="dot ${j===i?'on':''} ${has(j)?'done':''} ${exam.flags[j]?'flag':''}" data-act="jump" data-v="${j}">${fa(j+1)}</button>`).join('')}</p>
+<button class="main wide" data-act="finish">ثبت و پایان آزمون</button>`},
+
+result(){const r=history_[0];if(!r)return '<p>نتیجه‌ای نیست.</p>';
+/* امتیاز هر سؤال بین ۰ و ۱؛ تشریحیِ تصحیح‌نشده null */
+const pts=r.qs.map((q,i)=>q.o?+(r.ans[i]===q.a):r.grades[i]??null), wait=pts.filter(p=>p===null).length;
+const tests=r.qs.filter(q=>q.o).length, right=r.qs.filter((q,i)=>q.o&&r.ans[i]===q.a).length, blank=r.qs.filter((q,i)=>q.o&&r.ans[i]==null).length;
+return `<h2>نتیجه ${sub(r.s)[1]}</h2><div class="card"><h1>${wait?'در انتظار تصحیح':fa(pts.reduce((a,b)=>a+b,0)/pts.length*20)+' از ۲۰'}</h1>
+<p>تستی: <span class="ok">${fa(right)} درست</span>، <span class="bad">${fa(tests-right-blank)} غلط</span>، ${fa(blank)} بی‌پاسخ. تشریحیِ منتظر تصحیح: ${fa(wait)}</p></div>
+${r.qs.map((q,i)=>`<div class="card pre"><b dir="auto">${fa(i+1)}. ${esc(q.q)}</b>
+<div class="${q.o?(pts[i]?'ok':'bad'):''}">پاسخ تو: <bdi>${esc(q.o?q.o[r.ans[i]]??'بدون پاسخ':r.ans[i]||'بدون پاسخ')}</bdi></div>
+<div>${q.o?'پاسخ صحیح: <bdi>'+esc(q.o[q.a])+'</bdi><br>توضیح':'پاسخ نمونه'}: <bdi>${esc(q.e)}</bdi></div>
+${q.o?'':`<label>نمره این پاسخ <select data-grade="${i}"><option value="">تصحیح نشده</option>${[[0,'صفر'],[.25,'یک‌چهارم'],[.5,'نصف'],[.75,'سه‌چهارم'],[1,'کامل']].map(g=>`<option value="${g[0]}" ${r.grades[i]===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select></label>`}</div>`).join('')}`},
+
+history(){return `<h2>نتایج من</h2><p class="mute">۲۰ آزمون آخر، فقط روی همین دستگاه.</p>${history_.map((r,i)=>`<button class="opt" data-act="open" data-v="${i}">${sub(r.s)[1]}، ${esc(r.date)}</button>`).join('')||'<p>هنوز آزمونی ثبت نکرده‌ای.</p>'}${history_.length?'<button data-act="clear">پاک کردن نتایج</button>':''}`},
+
+manage(){const q=data.questions.find(x=>x.id===editId)||{s:cur,u:1,q:'',o:['','','',''],a:0,e:''},r=data.ranges[cur];
+return `<h2>مدیریت سؤال‌ها</h2><p class="mute">تغییرات فقط در همین مرورگر ذخیره می‌شود. هنگام وارد کردن بانک، سؤال‌های درس‌های موجود در فایل جایگزین می‌شوند و سؤال‌های درس‌های دیگر حفظ می‌شوند. برای انتشار، questions.json را کنار index.html قرار بده.</p>
+<label>درس <select id="msub">${SUBJECTS.map(s=>`<option value="${s[0]}" ${s[0]===cur?'selected':''}>${s[1]}</option>`).join('')}</select></label>
+<div class="card">محدوده (${sub(cur)[2]}): از <input id="from" type="number" min="1" value="${r[0]}"> تا <input id="to" type="number" min="1" value="${r[1]}"> <button data-act="range">ذخیره محدوده</button></div>
+<div class="card"><h3>${editId?'ویرایش سؤال':'سؤال جدید'}</h3>
+<label>نوع <select id="qtype"><option value="test">تستی</option><option value="written" ${q.o?'':'selected'}>تشریحی</option></select></label>
+<label>شماره ${sub(cur)[2]} <input id="qu" type="number" min="1" value="${q.u}"></label>
+<label>متن سؤال <textarea id="qq" dir="auto">${esc(q.q)}</textarea></label>
+<div id="opts" ${q.o?'':'hidden'}>${[0,1,2,3].map(j=>`<label>گزینه ${fa(j+1)} <input class="wide qo" dir="auto" value="${esc(q.o?.[j])}"></label>`).join('')}<label>گزینه درست <select id="qa">${[0,1,2,3].map(j=>`<option value="${j}" ${q.a===j?'selected':''}>${fa(j+1)}</option>`).join('')}</select></label></div>
+<label>توضیح (تستی) یا پاسخ نمونه (تشریحی) <textarea id="qe" dir="auto">${esc(q.e)}</textarea></label>
+<button class="main" data-act="saveq">ذخیره سؤال</button></div>
+${data.questions.filter(x=>x.s===cur).map(x=>`<div class="card row"><span dir="auto">${esc(x.q)} <span class="mute">(${sub(cur)[2]} ${fa(x.u)})</span></span><span><button data-act="edit" data-v="${esc(x.id)}">ویرایش</button> <button data-act="del" data-v="${esc(x.id)}">حذف</button></span></div>`).join('')}
+<div class="row"><button data-act="export">دانلود questions.json</button><label>وارد کردن فایل <input type="file" id="import" accept=".json"></label><button data-act="reset">بازگشت به نسخه منتشرشده</button></div>`}
+};
+
+function render(){app.innerHTML=views[view]();tick()}
+/* زمان‌سنج بر اساس ساعت پایان؛ با رفرش یا رفتن به تب دیگر عقب نمی‌ماند */
+function tick(){if(!exam)return;const left=exam.end?Math.max(0,Math.ceil((exam.end-Date.now())/1000)):null;
+if(left===0)return finish();
+const c=$('#clock');if(c)c.textContent=left===null?'بدون محدودیت':fa(left/60|0)+':'+String(fa(left%60)).padStart(2,'۰')}
+function finish(){history_=[{...exam,grades:{},date:new Date().toLocaleString('fa-IR')},...history_].slice(0,20);exam=null;save('history',history_);save('exam',null);go('result')}
+const commit=()=>{save('data',data);render()};
+
+/* ۵) رویدادها */
+const acts={
+home:()=>go('home'),history:()=>go('history'),manage:()=>{editId=null;go('manage')},resume:()=>go('exam'),
+pick:v=>{cur=v;render()},
+start(){const m=$('#mode').value,n=Math.floor(+$('#count').value),min=+$('#mins').value;
+ let list=shuffle(pool(cur,m));
+ if(m==='mixed'){const t=list.filter(q=>q.o),w=list.filter(q=>!q.o);list=[];while(t.length||w.length)list.push(...t.splice(0,1),...w.splice(0,1))}
+ if(!list.length||!(n>0)||!(min>=0))return alert('سؤالی در این محدوده نیست یا عددها درست نیستند.');
+ if(exam&&!confirm('آزمون نیمه‌تمام قبلی حذف شود؟'))return;
+ exam={s:cur,qs:list.slice(0,n),ans:[],flags:[],i:0,end:min?Date.now()+min*60000:0};save('exam',exam);go('exam')},
+answer:v=>{exam.ans[exam.i]=+v;save('exam',exam);render()},
+flag:()=>{exam.flags[exam.i]=!exam.flags[exam.i];save('exam',exam);render()},
+jump:v=>{exam.i=+v;save('exam',exam);render()},
+finish(){const left=exam.qs.filter((_,i)=>!has(i)).length,f=exam.flags.filter(Boolean).length;
+ if(confirm(`بی‌پاسخ: ${fa(left)}، علامت‌دار: ${fa(f)}. آزمون ثبت شود؟`))finish()},
+open:v=>{history_.unshift(...history_.splice(+v,1));save('history',history_);go('result')},
+clear(){if(confirm('همه نتایج پاک شود؟')){history_=[];save('history',[]);render()}},
+range(){const a=+$('#from').value,b=+$('#to').value;if(!(a>0&&b>=a))return alert('محدوده درست نیست.');data.ranges[cur]=[a,b];commit()},
+saveq(){const test=$('#qtype').value==='test',o=[...document.querySelectorAll('.qo')].map(x=>x.value.trim());
+ const q={id:editId||'q'+Date.now(),s:cur,u:+$('#qu').value,q:$('#qq').value.trim(),o:test?o:null,a:test?+$('#qa').value:null,e:$('#qe').value.trim()};
+ if(!q.q||!(q.u>0)||(test&&o.some(x=>!x)))return alert('متن، شماره و هر چهار گزینه را کامل کن.');
+ const i=data.questions.findIndex(x=>x.id===q.id);i<0?data.questions.push(q):data.questions[i]=q;editId=null;commit()},
+edit:v=>{editId=v;go('manage')},
+del:v=>{if(confirm('این سؤال حذف شود؟')){data.questions=data.questions.filter(x=>x.id!==v);editId=null;commit()}},
+export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='questions.json';a.click()},
+reset(){if(confirm('تغییرات محلی سؤال‌ها پاک شود؟')){try{localStorage.removeItem('abad_data')}catch{}data=structuredClone(published);editId=null;render()}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act](b.dataset.v)});
+app.addEventListener('input',e=>{if(e.target.id!=='text')return;exam.ans[exam.i]=e.target.value;save('exam',exam);
+ const d=exam.qs.filter((_,i)=>has(i)).length;$('#bar').value=d;$('#prog').textContent=`پاسخ‌داده: ${fa(d)} از ${fa(exam.qs.length)}`;
+ document.querySelectorAll('.dot')[exam.i].classList.toggle('done',has(exam.i))});
+app.addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='msub'){cur=t.value;editId=null;render()}
+ if(t.id==='qtype')$('#opts').hidden=t.value!=='test';
+ if(t.dataset.grade){const g=history_[0].grades;t.value===''?delete g[t.dataset.grade]:g[t.dataset.grade]=+t.value;save('history',history_);const y=scrollY;render();scrollTo(0,y)}
+ if(t.id==='import'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());if(!valid(d))throw 0;const incoming=new Set(d.questions.map(q=>q.s));const mergedQuestions=[...data.questions.filter(q=>!incoming.has(q.s)),...d.questions];const mergedRanges={...data.ranges};for(const k of incoming)mergedRanges[k]=d.ranges[k];data={questions:mergedQuestions,ranges:mergedRanges};editId=null;commit()}catch{alert('فایل معتبر نیست.')}}});
+
+/* ۶) شروع: اگر questions.json کنار سایت باشد، بانک منتشرشده همان است */
+(async()=>{try{const r=await fetch('questions.json',{cache:'no-store'});if(r.ok){const d=await r.json();if(valid(d))published=d}}catch{}
+const local=load('data',null);data=valid(local)?local:structuredClone(published);
+render();timer=setInterval(tick,1000)})();
+</script>
+</body>
+</html>
+
+{
+  "questions": [
+    {
+      "id": "maaref_l1_01",
+      "s": "maaref",
+      "u": 3,
+      "q": "کدام گزینه سه بُعد اصلی ایمان را در کنار هم نشان می‌دهد؟",
+      "o": [
+        "اقرار زبانی، باور قلبی و عمل",
+        "دانستن، حفظ کردن و سخن گفتن",
+        "احساس خوب، آرزو و انتظار",
+        "عبادت ظاهری، شهرت و موفقیت"
+      ],
+      "a": 0,
+      "e": "ایمان در درس با اقرار زبانی، باور قلبی و عمل کردن توضیح داده می‌شود."
+    },
+    {
+      "id": "maaref_l1_02",
+      "s": "maaref",
+      "u": 5,
+      "q": "دانش‌آموزی می‌گوید به راست‌گویی باور دارد، اما هنگام سود شخصی دروغ می‌گوید. کدام تحلیل با پیام درس سازگارتر است؟",
+      "o": [
+        "باور او باید در رفتار و عمل نیز دیده شود.",
+        "همین که باورش را بیان کرده، برای ایمان کافی است.",
+        "رفتار انسان هیچ ارتباطی با باور قلبی ندارد.",
+        "ایمان فقط به دانستن مفهوم راست‌گویی وابسته است."
+      ],
+      "a": 0,
+      "e": "درس تأکید می‌کند ایمان فقط ادعا یا باور ذهنی نیست و عمل انسان نیز باید با باور او هماهنگ باشد."
+    },
+    {
+      "id": "maaref_l1_03",
+      "s": "maaref",
+      "u": 9,
+      "q": "با توجه به توضیح درس، فایده اصلی نماز برای انسان چیست؟",
+      "o": [
+        "بی‌نیاز کردن خداوند از عبادت دیگران",
+        "یاد خدا و رسیدن دل انسان به آرامش",
+        "افزایش مقام اجتماعی نمازگزار",
+        "آگاه کردن خداوند از نیازهای انسان"
+      ],
+      "a": 1,
+      "e": "خداوند از نماز انسان بی‌نیاز است؛ نماز برای یاد خدا و آرامش دل خود انسان است."
+    },
+    {
+      "id": "maaref_l1_04",
+      "s": "maaref",
+      "u": 12,
+      "q": "در توضیح اخلاقی وضو، توجه به خطاهایی که با زبان و چشم انجام می‌شود با کدام مرحله ارتباط دارد؟",
+      "o": [
+        "شستن صورت",
+        "شستن دست راست",
+        "مسح سر",
+        "مسح پاها"
+      ],
+      "a": 0,
+      "e": "در توضیح شستن صورت، به خطاهای چشم و زبان و درخواست بخشش آن‌ها اشاره شده است."
+    },
+    {
+      "id": "maaref_l1_05",
+      "s": "maaref",
+      "u": 14,
+      "q": "کدام گزینه درباره مانع وضو و غسل درست است؟",
+      "o": [
+        "وجود لاک روی ناخن دست می‌تواند مانع صحت وضو باشد.",
+        "وجود لاک روی ناخن دست هیچ اثری بر وضو ندارد.",
+        "در غسل فقط ناخن‌های دست باید بدون لاک باشند.",
+        "برای مسح پا باید حتماً از آب تازه استفاده کرد."
+      ],
+      "a": 0,
+      "e": "طبق احکام درس، لاک روی ناخن دست مانع رسیدن رطوبت لازم و موجب اشکال در وضو است؛ احکام غسل نیز درباره انگشتان دست و پا بیان شده است."
+    },
+    {
+      "id": "maaref_l1_06",
+      "s": "maaref",
+      "u": 15,
+      "q": "توضیح بده چرا در درس، هماهنگی رفتار با باور قلبی اهمیت دارد.",
+      "o": null,
+      "a": null,
+      "e": "زیرا ایمان فقط گفتن یا در دل پذیرفتن نیست؛ باور باید در عمل و رفتار انسان نیز آشکار شود. ناسازگاری دائمی رفتار با باور، نشان می‌دهد ایمان در عمل کامل و پایدار نشده است."
+    },
+    {
+      "id": "maaref_l2_01",
+      "s": "maaref",
+      "u": 19,
+      "q": "در درس دوم، تفاوت دقیق «خالق» و «رب» چیست؟",
+      "o": [
+        "خالق یعنی آفریننده و رب یعنی پروردگار و تدبیرکننده",
+        "خالق یعنی فرمانروا و رب یعنی آفریننده",
+        "خالق یعنی روزی‌دهنده و رب یعنی عبادت‌کننده",
+        "هر دو فقط به معنای آفریننده هستند"
+      ],
+      "a": 0,
+      "e": "خالق به معنای آفریننده است؛ رب به معنای پروردگار و تدبیرکننده‌ای است که با برنامه و دستورهایش هدایت می‌کند."
+    },
+    {
+      "id": "maaref_l2_02",
+      "s": "maaref",
+      "u": 21,
+      "q": "چرا انسان به برنامه و راهنمایی الهی نیاز دارد؟",
+      "o": [
+        "چون خداوند مصلحت واقعی انسان را بهتر از خود او می‌داند.",
+        "چون انسان نباید هیچ انتخابی در زندگی داشته باشد.",
+        "چون همه انسان‌ها نیازها و شرایط کاملاً یکسانی دارند.",
+        "چون برنامه الهی فقط برای عبادت‌های فردی است."
+      ],
+      "a": 0,
+      "e": "درس، دین را برنامه زندگی می‌داند؛ زیرا خداوند از نیازها و مصلحت واقعی انسان آگاه‌تر است."
+    },
+    {
+      "id": "maaref_l2_03",
+      "s": "maaref",
+      "u": 24,
+      "q": "کدام رفتار نمونه درست توکل است؟",
+      "o": [
+        "برنامه‌ریزی و تلاش کردن و در عین حال اعتماد داشتن به خدا",
+        "کنار گذاشتن درس و انتظار برای موفقیت بدون تلاش",
+        "سپردن همه تصمیم‌ها به دیگران و نپذیرفتن مسئولیت",
+        "اقدام به هر کاری حتی اگر برخلاف دستورهای خدا باشد"
+      ],
+      "a": 0,
+      "e": "توکل یعنی فکر، تصمیم‌گیری و تلاش در محدوده دستورهای خدا همراه با اعتماد به تدبیر او؛ نه تنبلی و رها کردن مسئولیت."
+    },
+    {
+      "id": "maaref_l2_04",
+      "s": "maaref",
+      "u": 26,
+      "q": "نیت نماز از نظر درس، چگونه تحقق پیدا می‌کند؟",
+      "o": [
+        "با قصد قلبی انجام فرمان خدا؛ گفتن آن با زبان لازم نیست.",
+        "با گفتن بلند نیت پیش از تکبیر",
+        "با نوشتن نیت روی کاغذ",
+        "با تکرار نیت پس از پایان نماز"
+      ],
+      "a": 0,
+      "e": "نیت، قصد قلبی برای اجرای فرمان خداست و لازم نیست با زبان گفته شود."
+    },
+    {
+      "id": "maaref_l2_05",
+      "s": "maaref",
+      "u": 28,
+      "q": "کسی نماز عصر را شروع کرده و در میان نماز یادش می‌آید نماز ظهر را نخوانده است. طبق درس چه کاری انجام می‌دهد؟",
+      "o": [
+        "نماز را می‌شکند و از ابتدا نماز ظهر را شروع می‌کند.",
+        "بدون شکستن نماز، نیت را به نماز ظهر برمی‌گرداند و پس از آن نماز عصر را می‌خواند.",
+        "نماز عصر را ادامه می‌دهد و نماز ظهر را کنار می‌گذارد.",
+        "نماز ظهر و عصر را هم‌زمان در همان نماز انجام می‌دهد."
+      ],
+      "a": 1,
+      "e": "طبق حکم بیان‌شده، نماز را نمی‌شکند؛ نیت را به نماز ظهر برمی‌گرداند، آن را کامل می‌کند و سپس نماز عصر را می‌خواند."
+    },
+    {
+      "id": "maaref_l2_06",
+      "s": "maaref",
+      "u": 30,
+      "q": "با یک مثال توضیح بده چگونه یک کار روزمره مانند درس خواندن می‌تواند عبادت محسوب شود.",
+      "o": null,
+      "a": null,
+      "e": "اگر فرد با نیت الهی درس بخواند؛ مثلاً هدفش یادگیری برای خدمت بهتر به مردم و انجام مسئولیت خود باشد، آن کار روزمره می‌تواند رنگ عبادت پیدا کند."
+    },
+    {
+      "id": "maaref_l3_01",
+      "s": "maaref",
+      "u": 32,
+      "q": "تفکر تملیخا در نظم و آفرینش جهان او را به چه نتیجه‌ای رساند؟",
+      "o": [
+        "فرمانروای قدرتمند همان خالق حقیقی جهان است.",
+        "جهان بدون آفریننده و تدبیرکننده پدید آمده است.",
+        "خداوند خالق و تدبیرکننده جهان است و فرمانروای ستمگر خدای حقیقی نیست.",
+        "اکثریت مردم همیشه حقیقت را بهتر از اندیشه فردی می‌شناسند."
+      ],
+      "a": 2,
+      "e": "تملیخا با اندیشیدن در آفرینش و نظم جهان دریافت که خالق و مدبر حقیقی خداوند است، نه دقیانوس."
+    },
+    {
+      "id": "maaref_l3_02",
+      "s": "maaref",
+      "u": 35,
+      "q": "کدام نتیجه درباره تقلید از اکثریت با پیام درس سوم هماهنگ است؟",
+      "o": [
+        "زیاد بودن طرفداران یک عقیده به‌تنهایی درستی آن را ثابت نمی‌کند.",
+        "هر عقیده‌ای که بیشتر مردم بپذیرند حتماً درست است.",
+        "برای شناخت حقیقت باید همیشه نظر دیگران را نادیده گرفت.",
+        "تفکر فردی هیچ نقشی در تشخیص درست و نادرست ندارد."
+      ],
+      "a": 0,
+      "e": "درس نشان می‌دهد اکثریت نیز ممکن است اشتباه کنند؛ انسان باید با تفکر و شناخت، آگاهانه تصمیم بگیرد."
+    },
+    {
+      "id": "maaref_l3_03",
+      "s": "maaref",
+      "u": 38,
+      "q": "معنای «الله اکبر» در توضیح درس کدام است؟",
+      "o": [
+        "خدا فقط از نظر اندازه از همه بزرگ‌تر است.",
+        "خدا بزرگ‌تر از آن است که بتوان او را به‌طور کامل توصیف کرد.",
+        "خداوند فقط در آغاز نماز از دیگران برتر است.",
+        "انسان می‌تواند تمام حقیقت و عظمت خدا را در یک تعریف محدود کند."
+      ],
+      "a": 1,
+      "e": "در توضیح درس، الله اکبر یعنی خدا بزرگ‌تر از آن است که بتوان او را به‌طور کامل توصیف کرد."
+    },
+    {
+      "id": "maaref_l3_04",
+      "s": "maaref",
+      "u": 41,
+      "q": "چرا تفکر در شناخت حقیقت اهمیت دارد؟",
+      "o": null,
+      "a": null,
+      "e": "تفکر به انسان کمک می‌کند درباره نشانه‌ها و نظم جهان بیندیشد، حقیقت را بشناسد و به‌جای تقلید کورکورانه، آگاهانه تصمیم بگیرد."
+    },
+    {
+      "id": "maaref_l4_01",
+      "s": "maaref",
+      "u": 45,
+      "q": "طبق پیام درس چهارم، هنگام روبه‌رو شدن با خواسته‌ای برخلاف دستور خدا، اولویت مؤمن چیست؟",
+      "o": [
+        "راضی نگه داشتن همه افراد به هر قیمت",
+        "اطاعت از خدا، حتی اگر همه مردم از تصمیم او راضی نباشند",
+        "پیروی از نظر جمع بدون بررسی درستی آن",
+        "کنار گذاشتن باور خود برای جلوگیری از هر مخالفتی"
+      ],
+      "a": 1,
+      "e": "درس تأکید می‌کند وظیفه انسان اطاعت از خداست، نه جلب رضایت همه مردم."
+    },
+    {
+      "id": "maaref_l4_02",
+      "s": "maaref",
+      "u": 48,
+      "q": "کدام رفتار، ویژگی یک دوست خوب را مطابق درس نشان می‌دهد؟",
+      "o": [
+        "دیگران را به کار خیر دعوت می‌کند و هنگام انجام آن یاری می‌رساند.",
+        "فقط زمانی همراهی می‌کند که برای خودش سود داشته باشد.",
+        "دوستش را از انجام کار درست به دلیل سخت بودن منصرف می‌کند.",
+        "در برابر رفتار نادرست دوستانش همیشه سکوت می‌کند."
+      ],
+      "a": 0,
+      "e": "دوست خوب در کار خیر پیش‌قدم می‌شود، دیگران را دعوت می‌کند و به آن‌ها یاری می‌رساند."
+    },
+    {
+      "id": "maaref_l4_03",
+      "s": "maaref",
+      "u": 51,
+      "q": "کدام موقعیت نمونه شجاعت اخلاقی است؟",
+      "o": [
+        "همراهی با تمسخر یک فرد برای پذیرفته شدن در جمع",
+        "دفاع محترمانه از فردی که مورد ظلم قرار گرفته، با وجود ترس از تمسخر",
+        "سکوت در برابر خطا فقط برای حفظ محبوبیت",
+        "پذیرفتن هر خواسته‌ای برای جلوگیری از اختلاف"
+      ],
+      "a": 1,
+      "e": "شجاعت اخلاقی شامل بیان حقیقت، دفاع از مظلوم و مخالفت محترمانه با رفتار بد، حتی با وجود ترس از تمسخر است."
+    },
+    {
+      "id": "maaref_l4_04",
+      "s": "maaref",
+      "u": 54,
+      "q": "در نماز واجب، چه زمانی خواندن نماز به‌صورت نشسته جایز می‌شود؟",
+      "o": [
+        "هر زمان که ایستادن کمی خسته‌کننده باشد.",
+        "وقتی فرد واقعاً نتواند بایستد یا ایستادن برایش ضرر داشته باشد.",
+        "هر زمان که نمازگزار عجله داشته باشد.",
+        "در همه نمازهای واجب و مستحبی به انتخاب نمازگزار"
+      ],
+      "a": 1,
+      "e": "در نماز واجب، نشسته خواندن زمانی جایز است که فرد نتواند بایستد یا ایستادن برای او ضرر داشته باشد؛ نماز مستحبی را می‌توان نشسته خواند."
+    },
+    {
+      "id": "maaref_l4_05",
+      "s": "maaref",
+      "u": 56,
+      "q": "توضیح بده چرا مخالفت محترمانه با رفتار نادرست دیگران می‌تواند نشانه شجاعت باشد.",
+      "o": null,
+      "a": null,
+      "e": "چون فرد با وجود احتمال تمسخر یا نارضایتی دیگران، حقیقت و کار درست را انتخاب می‌کند و بدون بی‌احترامی در برابر رفتار نادرست می‌ایستد."
+    },
+    {
+      "id": "maaref_l5_01",
+      "s": "maaref",
+      "u": 59,
+      "q": "در روایت درس پنجم، همراهی خدا با جویندگان حقیقت چه پیامی دارد؟",
+      "o": [
+        "تلاش برای شناخت حقیقت بی‌فایده است.",
+        "انسانی که حقیقت را می‌جوید و تلاش می‌کند، زمینه هدایت الهی را فراهم می‌کند.",
+        "هدایت فقط به کسانی می‌رسد که هیچ انتخابی نمی‌کنند.",
+        "برای هدایت شدن باید مسئولیت تصمیم‌های خود را کنار گذاشت."
+      ],
+      "a": 1,
+      "e": "درس می‌گوید جست‌وجوی حقیقت و تلاش، زمینه هدایت الهی را فراهم می‌کند و خدا راهنما و همراه انسان است."
+    },
+    {
+      "id": "maaref_l5_02",
+      "s": "maaref",
+      "u": 63,
+      "q": "مفهوم عبارت قرآنیِ درس درباره اینکه خدا با انسان‌هاست هر جا باشند، کدام است؟",
+      "o": [
+        "خداوند فقط در مکان‌های عبادی حضور دارد.",
+        "همراهی و آگاهی خداوند به مکان خاصی محدود نیست.",
+        "خداوند فقط از کارهای آشکار انسان آگاه می‌شود.",
+        "انسان تنها هنگام دعا در پیشگاه خدا قرار دارد."
+      ],
+      "a": 1,
+      "e": "مفهوم عبارت این است که همراهی و آگاهی خداوند به مکان خاصی محدود نیست و او از اعمال انسان آگاه است."
+    },
+    {
+      "id": "maaref_l5_03",
+      "s": "maaref",
+      "u": 67,
+      "q": "کدام برداشت از توکل با محتوای درس پنجم سازگارتر است؟",
+      "o": [
+        "اعتماد به خدا همراه با فکر، تصمیم و تلاش در محدوده فرمان‌های او",
+        "واگذاری همه کارها به دیگران بدون تصمیم‌گیری",
+        "تلاش نکردن به امید اینکه همه مشکلات خودبه‌خود حل شوند",
+        "انجام هر تصمیمی بدون توجه به درست یا نادرست بودن آن"
+      ],
+      "a": 0,
+      "e": "توکل در درس با اندیشیدن، تصمیم‌گیری و تلاش همراه است و به معنای تنبلی یا رها کردن مسئولیت نیست."
+    },
+    {
+      "id": "maaref_l5_04",
+      "s": "maaref",
+      "u": 70,
+      "q": "چگونه باور به همراهی و آگاهی خداوند می‌تواند رفتار انسان را در خلوت تغییر دهد؟ یک نمونه بنویس.",
+      "o": null,
+      "a": null,
+      "e": "فرد می‌داند خداوند در هر مکان از او آگاه است؛ بنابراین حتی در تنهایی نیز از کار نادرست دوری می‌کند و درستکار می‌ماند."
+    },
+    {
+      "id": "maaref_l6_01",
+      "s": "maaref",
+      "u": 73,
+      "q": "پیام آیه‌الکرسی درباره خواب و چرت خداوند در درس ششم چیست؟",
+      "o": [
+        "خداوند برای اداره جهان به استراحت نیاز دارد.",
+        "خداوند نه چرت می‌زند و نه می‌خوابد و همواره آگاه است.",
+        "خداوند فقط در روز از جهان مراقبت می‌کند.",
+        "آگاهی خداوند هنگام خواب انسان‌ها کاهش می‌یابد."
+      ],
+      "a": 1,
+      "e": "آیه‌الکرسی خواب و چرت را از خداوند نفی می‌کند؛ خداوند همواره آگاه و مراقب است."
+    },
+    {
+      "id": "maaref_l6_02",
+      "s": "maaref",
+      "u": 76,
+      "q": "حساسیت اصحاب کهف به غذای حلال در روایت درس، بیشتر نشان‌دهنده چیست؟",
+      "o": [
+        "اهمیت نداشتن پاکی روزی در کنار عبادت",
+        "توجه هم‌زمان به ایمان، پاکی روزی و پرهیز از حرام",
+        "اینکه فقط ظاهر عبادت برای خدا اهمیت دارد",
+        "اینکه حلال و حرام فقط به نوع خوراک مربوط می‌شود و به رفتار ارتباطی ندارد"
+      ],
+      "a": 1,
+      "e": "روایت بر اهمیت روزی حلال و هماهنگی عبادت با پرهیز از حرام تأکید دارد."
+    },
+    {
+      "id": "maaref_l6_03",
+      "s": "maaref",
+      "u": 79,
+      "q": "باور به زندگی پس از مرگ و حسابرسی چه اثری بر تصمیم‌های روزمره انسان دارد؟",
+      "o": [
+        "انسان را نسبت به نتیجه رفتارهایش بی‌تفاوت می‌کند.",
+        "باعث می‌شود انسان مسئولیت رفتارهایش را جدی بگیرد و از کار حرام دوری کند.",
+        "فقط در زمان انجام مناسک عبادی اهمیت دارد.",
+        "به این معناست که زندگی دنیا هیچ ارزشی ندارد و نباید مسئولیت‌های آن را انجام داد."
+      ],
+      "a": 1,
+      "e": "باور به بازگشت و حسابرسی، بر انتخاب‌ها اثر می‌گذارد و انسان را به دوری از حرام و توجه به آخرت تشویق می‌کند."
+    },
+    {
+      "id": "maaref_l6_04",
+      "s": "maaref",
+      "u": 81,
+      "q": "در درس ششم، «خشوع» به چه معناست؟",
+      "o": [
+        "تسلیم بودن قلب در برابر خدا و فرمان‌های او",
+        "ترسیدن از مردم و پیروی از خواسته آن‌ها",
+        "انجام دادن عبادت فقط برای دیده شدن",
+        "کنار گذاشتن همه مسئولیت‌های زندگی"
+      ],
+      "a": 0,
+      "e": "خشوع یعنی قلب انسان در برابر خداوند و فرمان‌های او تسلیم باشد."
+    },
+    {
+      "id": "maaref_l6_05",
+      "s": "maaref",
+      "u": 83,
+      "q": "در نمازهای صبح، مغرب و عشا، بلند خواندن حمد و سوره برای چه کسانی واجب است؟",
+      "o": [
+        "همه نمازگزاران بدون تفاوت",
+        "فقط مردان؛ زنان می‌توانند آهسته بخوانند.",
+        "فقط زنان؛ مردان باید آهسته بخوانند.",
+        "هیچ‌کس؛ بلند خواندن در این نمازها ممنوع است."
+      ],
+      "a": 1,
+      "e": "طبق احکام درس، بلند خواندن حمد و سوره در نماز صبح، مغرب و عشا فقط بر مردان واجب است و زن اگر آهسته بخواند نمازش صحیح است."
+    },
+    {
+      "id": "maaref_l6_06",
+      "s": "maaref",
+      "u": 85,
+      "q": "دو مورد از شرایط قرائت صحیح نماز را بنویس و توضیح بده چرا رعایت آن‌ها اهمیت دارد.",
+      "o": null,
+      "a": null,
+      "e": "از شرایط قرائت صحیح، خواندن حمد و سوره در دو رکعت اول، تسبیحات اربعه در رکعت سوم و چهارم، و تلفظ درست حروف عربی و حرکت‌هاست. رعایت آن‌ها برای انجام نماز مطابق دستور لازم است."
+    }
+  ],
+  "ranges": {
+    "social": [
+      1,
+      12
+    ],
+    "science": [
+      1,
+      8
+    ],
+    "quran": [
+      1,
+      5
+    ],
+    "writing": [
+      1,
+      5
+    ],
+    "english": [
+      1,
+      4
+    ],
+    "maaref": [
+      1,
+      85
+    ],
+    "arabic": [
+      1,
+      5
+    ]
+  }
+}
